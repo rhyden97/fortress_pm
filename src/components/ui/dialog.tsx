@@ -46,7 +46,7 @@ function DialogContent({
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className={cn(
-            "relative flex w-full max-w-lg flex-col gap-4 border-[length:var(--border-width)] border-border bg-popover p-[var(--space-card)] text-popover-foreground shadow-lg outline-none transition-[opacity,transform] duration-150 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+            "relative flex w-full max-w-lg flex-col gap-4 border-[length:var(--border-width)] border-border bg-popover px-[var(--space-card)] pb-[var(--space-card)] pt-[calc(var(--space-card)+var(--safe-top))] text-popover-foreground shadow-lg outline-none transition-[opacity,transform] duration-150 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
             fullScreenOnMobile
               ? "h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none pb-[calc(var(--space-card)+env(safe-area-inset-bottom,0px))] data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full sm:h-auto sm:max-h-[85dvh] sm:rounded-xl sm:pb-[var(--space-card)] sm:data-[starting-style]:translate-y-0 sm:data-[starting-style]:scale-95 sm:data-[ending-style]:translate-y-0 sm:data-[ending-style]:scale-95"
               : mobileSheet

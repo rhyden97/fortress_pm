@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background pt-[var(--safe-top)] text-foreground">
       <BackgroundPattern
         variant="topographic"
         tone="primary"

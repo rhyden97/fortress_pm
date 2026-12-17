@@ -20,7 +20,7 @@ import { useVault } from "@/features/vault/useVault";
 
 function FullPageSpinner({ label }: { label: string }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center gap-2 bg-background text-sm text-muted-foreground">
+    <div className="flex min-h-dvh items-center justify-center gap-2 bg-background pt-[var(--safe-top)] text-sm text-muted-foreground">
       <Spinner />
       {label}
     </div>
@@ -51,7 +51,7 @@ function VaultGate() {
 
   if (status === "error") {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background p-6">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-6 pt-[calc(1.5rem+var(--safe-top))]">
         <div className="w-full max-w-md space-y-4 rounded-xl border border-destructive/30 bg-card p-6 text-center shadow-sm">
           <h1 className="font-display text-xl font-semibold">
             The vault could not be opened

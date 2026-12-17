@@ -1,3 +1,5 @@
+import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { PasswordOptions } from "./password";
 import { hasSelectedGroup } from "./usePasswordOptions";
@@ -16,10 +18,12 @@ export function PasswordGeneratorOptions({
   idPrefix,
   options,
   onChange,
+  onGenerate,
 }: {
   idPrefix: string;
   options: PasswordOptions;
   onChange: (next: PasswordOptions) => void;
+  onGenerate: () => void;
 }) {
   const update = (patch: Partial<PasswordOptions>) => {
     const next: PasswordOptions = { ...options, ...patch };
@@ -70,6 +74,11 @@ export function PasswordGeneratorOptions({
           </div>
         ))}
       </div>
+
+      <Button className="w-full" onClick={onGenerate}>
+        <Sparkles />
+        Generate password
+      </Button>
     </div>
   );
 }

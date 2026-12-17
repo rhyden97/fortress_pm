@@ -101,14 +101,7 @@ export function CredentialDialog({
   };
 
   const toggleGenerator = () => {
-    const next = !showGenerator;
-    setShowGenerator(next);
-    if (next) applyGenerated(options);
-  };
-
-  const changeGeneratorOptions = (nextOptions: PasswordOptions) => {
-    setOptions(nextOptions);
-    applyGenerated(nextOptions);
+    setShowGenerator((current) => !current);
   };
 
   const submit = async (values: Values) => {
@@ -232,7 +225,8 @@ export function CredentialDialog({
                 <PasswordGeneratorOptions
                   idPrefix="credential-generator"
                   options={options}
-                  onChange={changeGeneratorOptions}
+                  onChange={setOptions}
+                  onGenerate={() => applyGenerated(options)}
                 />
               </div>
             ) : null}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardBrand,
   digitsOnly,
   formatCardNumber,
   formatExpiry,
@@ -29,6 +30,15 @@ describe("credit cards", () => {
     expect(formatCardNumber("4242424242424242")).toBe("4242 4242 4242 4242");
     expect(formatCardNumber("378282246310005")).toBe("3782 822463 10005");
     expect(formatCardNumber("42424242424242429999")).toHaveLength(23);
+  });
+
+  it("detects common card networks", () => {
+    expect(cardBrand("4242 4242 4242 4242")).toBe("Visa");
+    expect(cardBrand("5555 5555 5555 4444")).toBe("Mastercard");
+    expect(cardBrand("2221 0000 0000 0009")).toBe("Mastercard");
+    expect(cardBrand("378282246310005")).toBe("Amex");
+    expect(cardBrand("6011 1111 1111 1117")).toBe("Discover");
+    expect(cardBrand("9999")).toBe("Card");
   });
 
   it("formats and validates expiry dates", () => {

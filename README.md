@@ -167,7 +167,7 @@ The Android project lives in `src-tauri/gen/android/` (Tauri 2, `app.fortress.va
 
 - Local toolchain assumed by `scripts/build-apk.sh`: JDK 21 in `~/.local/share/toolchains/jdk`, SDK in `~/.local/share/android-sdk`, NDK 28.2.13676358.
 - `pnpm apk` builds a debug arm64 APK.
-- Prebuilt test release: `releases/fortress-1.0.0-arm64-release.apk` (12 MB, arm64-v8a, Android 7.0+, package `app.fortress.vault`, signed v2+v3 with the test/debug keystore — not a production key).
+- Prebuilt test release: `releases/fortress-1.0.1-arm64-release.apk` (12 MB, arm64-v8a, Android 7.0+, package `app.fortress.vault`, signed v2+v3 with the test/debug keystore — not a production key).
 - Release arm64: `bash scripts/build-apk.sh --apk --target aarch64 --ci`; the Gradle output in `src-tauri/gen/android/app/build/outputs/apk/` is unsigned, then align and sign with the test/debug keystore:
   ```bash
   zipalign -p -f 4 app-universal-release-unsigned.apk aligned.apk
@@ -241,13 +241,13 @@ To enable it: unlock the vault, open **Settings → Unlock methods → Quick unl
 
 ## Credit cards
 
-Credit cards store name, card number, expiry (`MM/YY`) and notes. The CVV is never asked for or stored. Numbers are validated with the Luhn checksum, shown masked by default (`•••• •••• •••• 1234`) and can be revealed or copied per card. The list uses wallet-style cards with search by name or last 4 digits. Backups include them, encrypted under `fortress:v3:credit-card:<id>` in the vault and inside the backup payload.
+Credit cards store name, card number, expiry (`MM/YY`) and notes. The CVV is never asked for or stored. Numbers are validated with the Luhn checksum, shown masked by default (`•••• •••• •••• 1234`) and can be revealed or copied per card. Each entry renders as a physical-style card (chip, contactless mark, network wordmark, number, name and expiry) with search by name or last 4 digits. Backups include them, encrypted under `fortress:v3:credit-card:<id>` in the vault and inside the backup payload.
 
 On mobile, **Backups** and **Settings** live behind **More (⋯)** in the bottom navigation, which opens a bottom sheet. Desktop keeps them in the sidebar.
 
 ## Password generator
 
-The generator options (length and character groups) persist locally and regenerate the password immediately when changed, so there is no refresh button. From **Generator**, use **Save to vault** to open the credential dialog with the generated password already filled. The same generator panel is available inside the credential dialog (the sparkles button beside the password field), so you can pick options and generate straight into the credential without copying.
+The generator options (length and character groups) persist locally. Changing an option does not replace the password; press **Generate password** when ready, and use **Save to vault** to open the credential dialog with the generated password already filled. The same generator panel is available inside the credential dialog (the sparkles button beside the password field), so you can pick options and generate straight into the credential without copying.
 
 ## Security codes
 

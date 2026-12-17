@@ -29,7 +29,7 @@ export function PinLockScreen({
   const isLocked = cooldownSeconds > 0;
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background text-foreground">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background pt-[var(--safe-top)] text-foreground">
       <BackgroundPattern
         variant="topographic"
         tone="primary"

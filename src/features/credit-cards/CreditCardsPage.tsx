@@ -125,7 +125,7 @@ export function CreditCardsPage() {
           ) : null}
         </Empty>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((card) => (
             <CreditCardCard
               key={card.id}

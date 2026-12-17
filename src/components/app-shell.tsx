@@ -188,20 +188,22 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col lg:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-background/85 px-4 backdrop-blur-xl sm:px-6 lg:hidden">
-          <Brand compact />
+        <header className="sticky top-0 z-30 bg-background/85 px-4 pt-[var(--safe-top)] backdrop-blur-xl sm:px-6 lg:hidden">
+          <div className="flex h-14 items-center justify-between">
+            <Brand compact />
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => lock()}
-              aria-label="Lock vault"
-              title="Lock vault"
-            >
-              <LockKeyhole />
-            </Button>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => lock()}
+                aria-label="Lock vault"
+                title="Lock vault"
+              >
+                <LockKeyhole />
+              </Button>
+              <ThemeToggle />
+            </div>
           </div>
         </header>
 

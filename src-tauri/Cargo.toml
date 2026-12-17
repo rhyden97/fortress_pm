@@ -1,6 +1,6 @@
 [package]
 name = "fortress"
-version = "1.0.0"
+version = "1.0.1"
 description = "Fortress password vault"
 authors = ["rhyden"]
 license = ""

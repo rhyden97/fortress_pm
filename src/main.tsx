@@ -5,6 +5,10 @@ import "./index.css";
 
 const isTauri = "__TAURI_INTERNALS__" in window;
 
+if (isTauri) {
+  document.documentElement.classList.add("tauri-app");
+}
+
 if (import.meta.env.PROD && !isTauri && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     void navigator.serviceWorker.register("/sw.js");

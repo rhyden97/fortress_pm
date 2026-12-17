@@ -28,6 +28,24 @@ export const isValidCardNumber = (value: string): boolean => {
   return sum % 10 === 0;
 };
 
+export type CardBrand = "Visa" | "Mastercard" | "Amex" | "Discover" | "Card";
+
+export const cardBrand = (value: string): CardBrand => {
+  const digits = digitsOnly(value);
+  if (/^4/.test(digits)) return "Visa";
+  if (/^3[47]/.test(digits)) return "Amex";
+  const firstTwo = Number(digits.slice(0, 2));
+  const firstFour = Number(digits.slice(0, 4));
+  if (
+    (firstTwo >= 51 && firstTwo <= 55) ||
+    (digits.length >= 4 && firstFour >= 2221 && firstFour <= 2720)
+  ) {
+    return "Mastercard";
+  }
+  if (/^(6011|65|64[4-9])/.test(digits)) return "Discover";
+  return "Card";
+};
+
 export const last4 = (value: string): string => digitsOnly(value).slice(-4);
 
 export const maskedCardNumber = (value: string): string =>

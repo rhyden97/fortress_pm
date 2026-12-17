@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Copy, KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -20,9 +20,7 @@ export function GeneratorPage() {
   const [saveOpen, setSaveOpen] = useState(false);
   const { save } = useCredentials();
 
-  useEffect(() => {
-    setPassword(generatePassword(options));
-  }, [options]);
+  const generate = () => setPassword(generatePassword(options));
 
   const strength = passwordStrength(password);
   const strengthLabel = [
@@ -94,7 +92,11 @@ export function GeneratorPage() {
             </div>
           </div>
 
-          <Button className="w-full" onClick={() => setSaveOpen(true)}>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => setSaveOpen(true)}
+          >
             <KeyRound />
             Save to vault
           </Button>
@@ -110,6 +112,7 @@ export function GeneratorPage() {
             idPrefix="generator"
             options={options}
             onChange={setOptions}
+            onGenerate={generate}
           />
         </CardContent>
       </Card>
