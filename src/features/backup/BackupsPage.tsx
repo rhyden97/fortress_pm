@@ -17,6 +17,7 @@ import { useAuth } from "@/features/auth/useAuth";
 import { useVault } from "@/features/vault/useVault";
 import {
   CREDENTIALS_TABLE,
+  CREDIT_CARDS_TABLE,
   SECURITY_CODES_TABLE,
   upsertEncryptedRow,
   updateVaultRecord,
@@ -51,6 +52,7 @@ export function BackupsPage() {
     () => ({
       credentials: preview?.credentials.length ?? 0,
       securityCodes: preview?.securityCodes.length ?? 0,
+      creditCards: preview?.creditCards.length ?? 0,
     }),
     [preview],
   );
@@ -113,7 +115,7 @@ export function BackupsPage() {
       const payload = await decryptBackup(backup, importPassphrase);
       setPreview(payload);
       toast.success(
-        `Backup opened: ${payload.credentials.length} credentials, ${payload.securityCodes.length} code entries`,
+        `Backup opened: ${payload.credentials.length} credentials, ${payload.creditCards.length} cards, ${payload.securityCodes.length} code entries`,
       );
     } catch (cause) {
       setPreview(null);
@@ -146,6 +148,25 @@ export function BackupsPage() {
           user.id,
           encrypted,
           credential.id,
+        );
+      }
+
+      for (const card of preview.creditCards) {
+        const encrypted = await sealPayload(
+          vaultKey,
+          {
+            title: card.title,
+            number: card.number,
+            expiry: card.expiry,
+            notes: card.notes,
+          },
+          `credit-card:${card.id}`,
+        );
+        await upsertEncryptedRow(
+          CREDIT_CARDS_TABLE,
+          user.id,
+          encrypted,
+          card.id,
         );
       }
 
@@ -195,8 +216,9 @@ export function BackupsPage() {
         <CardHeader>
           <CardTitle className="text-base">Export this vault</CardTitle>
           <CardDescription>
-            Downloads every credential and security code inside a versioned
-            encrypted backup. Keep the export passphrase separate from the file.
+            Downloads every credential, credit card and security code inside a
+            versioned encrypted backup. Keep the export passphrase separate from
+            the file.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -291,8 +313,8 @@ export function BackupsPage() {
             <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
               <p className="text-sm font-medium">Ready to import</p>
               <p className="text-sm text-muted-foreground">
-                {counts.credentials} credentials · {counts.securityCodes} code
-                entries
+                {counts.credentials} credentials · {counts.creditCards} cards ·{" "}
+                {counts.securityCodes} code entries
               </p>
               <Button
                 type="button"

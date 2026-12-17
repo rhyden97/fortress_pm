@@ -19,10 +19,12 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { PasswordGeneratorOptions } from "@/features/generator/PasswordGeneratorOptions";
 import {
-  DEFAULT_PASSWORD_OPTIONS,
   generatePassword,
+  type PasswordOptions,
 } from "@/features/generator/password";
+import { usePasswordOptions } from "@/features/generator/usePasswordOptions";
 import type {
   CredentialPayload,
   DecryptedCredential,
@@ -42,6 +44,7 @@ interface CredentialDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   credential: DecryptedCredential | null;
+  initialPassword?: string;
   onSave: (payload: CredentialPayload, id?: string) => Promise<void>;
 }
 
@@ -49,9 +52,12 @@ export function CredentialDialog({
   open,
   onOpenChange,
   credential,
+  initialPassword,
   onSave,
 }: CredentialDialogProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const [showGenerator, setShowGenerator] = useState(false);
+  const [options, setOptions] = usePasswordOptions();
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -78,19 +84,31 @@ export function CredentialDialog({
       title: credential?.title ?? "",
       url: credential?.url ?? "",
       username: credential?.username ?? "",
-      password: credential?.password ?? "",
+      password: credential?.password ?? initialPassword ?? "",
       notes: credential?.notes ?? "",
     });
     setShowPassword(false);
+    setShowGenerator(false);
     setFormError("");
-  }, [open, credential, reset]);
+  }, [open, credential, initialPassword, reset]);
 
-  const generate = () => {
-    setValue("password", generatePassword(DEFAULT_PASSWORD_OPTIONS), {
+  const applyGenerated = (nextOptions: PasswordOptions) => {
+    setValue("password", generatePassword(nextOptions), {
       shouldValidate: true,
       shouldDirty: true,
     });
     setShowPassword(true);
+  };
+
+  const toggleGenerator = () => {
+    const next = !showGenerator;
+    setShowGenerator(next);
+    if (next) applyGenerated(options);
+  };
+
+  const changeGeneratorOptions = (nextOptions: PasswordOptions) => {
+    setOptions(nextOptions);
+    applyGenerated(nextOptions);
   };
 
   const submit = async (values: Values) => {
@@ -188,17 +206,36 @@ export function CredentialDialog({
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant={showGenerator ? "secondary" : "outline"}
                   size="icon"
-                  onClick={generate}
-                  aria-label="Generate password"
-                  title="Generate password"
+                  onClick={toggleGenerator}
+                  aria-label={
+                    showGenerator
+                      ? "Hide password generator"
+                      : "Show password generator"
+                  }
+                  aria-expanded={showGenerator}
+                  aria-controls="credential-generator"
+                  title="Password generator"
                 >
                   <Sparkles />
                 </Button>
               </div>
               <FieldError>{errors.password?.message}</FieldError>
             </Field>
+
+            {showGenerator ? (
+              <div
+                id="credential-generator"
+                className="rounded-xl border-[length:var(--border-width)] border-border bg-muted/40 p-4"
+              >
+                <PasswordGeneratorOptions
+                  idPrefix="credential-generator"
+                  options={options}
+                  onChange={changeGeneratorOptions}
+                />
+              </div>
+            ) : null}
 
             <Field>
               <FieldLabel htmlFor="credential-notes">Notes</FieldLabel>

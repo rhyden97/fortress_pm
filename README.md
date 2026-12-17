@@ -27,7 +27,8 @@ src/
 │   ├── auth/                # Supabase session, login, register
 │   ├── vault/               # key setup, unlock, provider, repository
 │   ├── credentials/         # encrypted credential CRUD
-│   ├── generator/           # cryptographic password generator
+│   ├── credit-cards/        # encrypted credit card CRUD (no CVV)
+│   ├── generator/           # cryptographic password generator + shared options
 │   ├── security-codes/      # encrypted recovery codes and attachments
 │   ├── settings/            # master password, quick unlock PIN, auto-lock
 │   └── backup/              # encrypted export/import
@@ -40,7 +41,8 @@ src/
 ├── index.css                # Fortress preset over KannaUI tokens
 └── main.tsx
 scripts/export-legacy.ts     # one-off v1/v2 → .fortress-backup exporter
-supabase/migrations/         # versioned v3 schema
+supabase/migrations/         # versioned v3 schema + credit_cards_v3
+src-tauri/                   # Tauri 2 desktop shell
 ```
 
 ## Crypto model
@@ -49,13 +51,13 @@ supabase/migrations/         # versioned v3 schema
 master password
   └─ Argon2id(salt, 64 MiB, 3 iterations) → KEK
        └─ AES-GCM unwrap → vault key (32 random bytes)
-            └─ AES-GCM seal/open → credentials and security codes
+            └─ AES-GCM seal/open → credentials, credit cards and security codes
 ```
 
 - KDF defaults: Argon2id, 64 MiB, 3 iterations, 1 lane, 32-byte output.
 - Wrapped vault key: AES-GCM, AAD `fortress:v3:vault-key`.
 - Vault check: a known plaintext encrypted with the vault key.
-- Entry payload: JSON encrypted with AES-GCM, AAD `fortress:v3:credential:<id>` or `fortress:v3:security-code:<id>`.
+- Entry payload: JSON encrypted with AES-GCM, AAD `fortress:v3:credential:<id>`, `fortress:v3:credit-card:<id>` or `fortress:v3:security-code:<id>`.
 - Backup: Argon2id from a separate export passphrase, then AES-GCM with AAD `fortress:v3:backup`.
 - Recovery: SHA-256(recovery key) as an AES-GCM key wrapping the same vault key.
 - PIN: Argon2id (32 MiB, 3 iterations) from a 6–10 digit PIN, then AES-GCM wrapping the vault key. The wrap stays in `localStorage` and is bound to the user id.
@@ -73,7 +75,9 @@ master password
    ```bash
    supabase db push
    ```
-   The file is [`supabase/migrations/202612090001_fortress_v3.sql`](supabase/migrations/202612090001_fortress_v3.sql). It creates `vaults_v3`, `credentials_v3`, `security_codes_v3`, RLS policies, indexes and updated-at triggers.
+   Run both migrations:
+   - [`supabase/migrations/202612090001_fortress_v3.sql`](supabase/migrations/202612090001_fortress_v3.sql) creates `vaults_v3`, `credentials_v3`, `security_codes_v3`, RLS policies, indexes and updated-at triggers.
+   - [`supabase/migrations/202612170001_credit_cards.sql`](supabase/migrations/202612170001_credit_cards.sql) creates `credit_cards_v3` with the same RLS, index and trigger pattern. If the first migration was already applied, run only this one.
 
 3. Deploy over HTTPS. Web Crypto requires a secure context; `localhost` is the exception.
 
@@ -125,6 +129,7 @@ Do this only after you have a verified `.fortress-backup`. In the SQL editor, dr
 ```sql
 drop table if exists
   public.security_codes_v3,
+  public.credit_cards_v3,
   public.credentials_v3,
   public.vaults_v3
 cascade;
@@ -142,7 +147,35 @@ pnpm typecheck     # tsc --noEmit
 pnpm test          # Vitest crypto, backup and generator tests
 pnpm preview
 pnpm export:legacy # one-off legacy export; requires .env values
+pnpm tauri dev     # desktop app with live reload
+pnpm tauri build   # desktop bundles (needs Rust + system webview libs)
+pnpm apk           # Android debug APK arm64 (toolchain local)
 ```
+
+### Tauri desktop app
+
+Fortress can also run as a native desktop window through Tauri 2 (`src-tauri/`). The renderer is the same Vite build; auth and encrypted sync still go to Supabase, so the Tauri window behaves like the web app (service worker registration is skipped inside Tauri).
+
+- Linux needs `webkit2gtk-4.1`, `gtk3`, `librsvg` and a C toolchain (Rust 1.77+). On Arch: `sudo pacman -S webkit2gtk-4.1 gtk3 librsvg base-devel`.
+- `pnpm tauri dev` starts Vite on port 5173 and opens the native window.
+- `pnpm tauri build` emits bundles under `src-tauri/target/release/bundle/`.
+- App identifier: `app.fortress.vault`; icons are generated from `public/icons/icon-512.png` with `pnpm tauri icon public/icons/icon-512.png`.
+
+### Android APK
+
+The Android project lives in `src-tauri/gen/android/` (Tauri 2, `app.fortress.vault`, minSdk 24, compile/target SDK 37, NDK 28.2).
+
+- Local toolchain assumed by `scripts/build-apk.sh`: JDK 21 in `~/.local/share/toolchains/jdk`, SDK in `~/.local/share/android-sdk`, NDK 28.2.13676358.
+- `pnpm apk` builds a debug arm64 APK.
+- Prebuilt test release: `releases/fortress-1.0.0-arm64-release.apk` (12 MB, arm64-v8a, Android 7.0+, package `app.fortress.vault`, signed v2+v3 with the test/debug keystore — not a production key).
+- Release arm64: `bash scripts/build-apk.sh --apk --target aarch64 --ci`; the Gradle output in `src-tauri/gen/android/app/build/outputs/apk/` is unsigned, then align and sign with the test/debug keystore:
+  ```bash
+  zipalign -p -f 4 app-universal-release-unsigned.apk aligned.apk
+  apksigner sign --ks ~/.android/debug.keystore --ks-key-alias androiddebugkey \
+    --ks-pass pass:android --key-pass pass:android \
+    --v2-signing-enabled true --v3-signing-enabled true \
+    --out app-universal-release.apk aligned.apk
+  ```
 
 `pnpm lint` currently aliases `tsc --noEmit`; the KannaUI source is TypeScript and is checked by the compiler.
 
@@ -169,12 +202,12 @@ The service worker does not cache vault data or API responses; it only satisfies
 **Export** in-app:
 
 - Backups → choose an export passphrase (minimum 12 characters) → download `.fortress-backup`.
-- The file contains decrypted entries encrypted with that passphrase, not your master password.
+- The file contains decrypted entries (credentials, credit cards and security codes) encrypted with that passphrase, not your master password.
 - Keep the passphrase separate from the file.
 
 **Import** in-app:
 
-- Backups → choose the `.fortress-backup` file → enter the export passphrase → preview counts → import.
+- Backups → choose the `.fortress-backup` file → enter the export passphrase → preview counts → import. Older backups without `creditCards` import with zero cards.
 - Entries with the same ID are updated; new entries are added.
 - The import runs after the new vault is unlocked and re-encrypts everything with the new vault key.
 
@@ -206,13 +239,23 @@ After five wrong attempts the keypad locks with an exponential cooldown (30 s up
 
 To enable it: unlock the vault, open **Settings → Unlock methods → Quick unlock PIN → Set up**. To remove it, use **Remove** in the same row; that clears the local wrap.
 
+## Credit cards
+
+Credit cards store name, card number, expiry (`MM/YY`) and notes. The CVV is never asked for or stored. Numbers are validated with the Luhn checksum, shown masked by default (`•••• •••• •••• 1234`) and can be revealed or copied per card. The list uses wallet-style cards with search by name or last 4 digits. Backups include them, encrypted under `fortress:v3:credit-card:<id>` in the vault and inside the backup payload.
+
+On mobile, **Backups** and **Settings** live behind **More (⋯)** in the bottom navigation, which opens a bottom sheet. Desktop keeps them in the sidebar.
+
+## Password generator
+
+The generator options (length and character groups) persist locally and regenerate the password immediately when changed, so there is no refresh button. From **Generator**, use **Save to vault** to open the credential dialog with the generated password already filled. The same generator panel is available inside the credential dialog (the sparkles button beside the password field), so you can pick options and generate straight into the credential without copying.
+
 ## Security codes
 
 Codes are stored one per line; commas also split them on save. Each row has its own copy button: copying writes a single code to the clipboard and removes it from the entry. If it was the last code and the entry has no attachment, the entry is deleted.
 
 ## Security boundaries
 
-- **Never:** store the master password, an unwrapped vault key, a recovery key, or an export passphrase in Supabase/localStorage/sessionStorage.
+- **Never:** store the master password, an unwrapped vault key, a recovery key, an export passphrase, or a card CVV in Supabase/localStorage/sessionStorage. Card numbers are only stored inside the encrypted payload.
 - **Never:** send the master password to an API.
 - **Never:** trust the client as the only authorization layer; every v3 table has RLS by `auth.uid() = user_id`.
 - **Always:** use the vault key for entry encryption and AAD tied to the record.

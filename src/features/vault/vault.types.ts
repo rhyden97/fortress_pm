@@ -32,6 +32,13 @@ export interface CredentialPayload {
   notes: string;
 }
 
+export interface CreditCardPayload {
+  title: string;
+  number: string;
+  expiry: string;
+  notes: string;
+}
+
 export interface SecurityCodePayload {
   title: string;
   codes: string;
@@ -41,6 +48,12 @@ export interface SecurityCodePayload {
 }
 
 export interface DecryptedCredential extends CredentialPayload {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DecryptedCreditCard extends CreditCardPayload {
   id: string;
   createdAt: string;
   updatedAt: string;
@@ -68,6 +81,13 @@ export const emptyCredential: CredentialPayload = {
   url: "",
   username: "",
   password: "",
+  notes: "",
+};
+
+export const emptyCreditCard: CreditCardPayload = {
+  title: "",
+  number: "",
+  expiry: "",
   notes: "",
 };
 

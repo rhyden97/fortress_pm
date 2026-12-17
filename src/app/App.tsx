@@ -9,6 +9,7 @@ import { LoginPage } from "@/features/auth/LoginPage";
 import { RegisterPage } from "@/features/auth/RegisterPage";
 import { useAuth } from "@/features/auth/useAuth";
 import { CredentialsPage } from "@/features/credentials/CredentialsPage";
+import { CreditCardsPage } from "@/features/credit-cards/CreditCardsPage";
 import { GeneratorPage } from "@/features/generator/GeneratorPage";
 import { SecurityCodesPage } from "@/features/security-codes/SecurityCodesPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -85,6 +86,7 @@ function AppRoutes() {
           <Route element={<AppShell />}>
             <Route index element={<Navigate to="vault" replace />} />
             <Route path="vault" element={<CredentialsPage />} />
+            <Route path="cards" element={<CreditCardsPage />} />
             <Route path="codes" element={<SecurityCodesPage />} />
             <Route path="generator" element={<GeneratorPage />} />
             <Route path="settings" element={<SettingsPage />} />

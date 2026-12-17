@@ -1,7 +1,9 @@
-import { useEffect } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  CreditCard,
   Download,
+  Ellipsis,
   KeyRound,
   LockKeyhole,
   LogOut,
@@ -12,6 +14,12 @@ import {
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Menu,
   MenuContent,
@@ -25,18 +33,13 @@ import { cn } from "@/lib/utils";
 
 const PRIMARY_ITEMS = [
   { to: "/app/vault", label: "Vault", icon: KeyRound },
+  { to: "/app/cards", label: "Cards", icon: CreditCard },
   { to: "/app/codes", label: "Codes", icon: ShieldCheck },
   { to: "/app/generator", label: "Generator", icon: Sparkles },
   { to: "/app/backups", label: "Backups", icon: Download },
 ];
 
-const SETTINGS_ITEM = {
-  to: "/app/settings",
-  label: "Settings",
-  icon: Settings,
-};
-
-const MOBILE_ITEMS = [...PRIMARY_ITEMS, SETTINGS_ITEM];
+const MOBILE_ITEMS = PRIMARY_ITEMS.filter((item) => item.to !== "/app/backups");
 
 const AUTO_LOCK_KEY = "fortress-autolock-minutes";
 
@@ -71,8 +74,13 @@ export function AppShell() {
   const { user, signOut } = useAuth();
   const { lock, status } = useVault();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
   const isUnlocked = status === "unlocked";
   const initial = user?.email?.charAt(0).toUpperCase() ?? "F";
+  const isMoreActive =
+    location.pathname === "/app/backups" ||
+    location.pathname === "/app/settings";
 
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -229,8 +237,64 @@ export function AppShell() {
               </NavLink>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            className={cn(
+              "flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] transition-colors",
+              isMoreActive
+                ? "bg-accent font-medium text-accent-foreground"
+                : "text-muted-foreground hover:bg-accent/60 hover:text-accent-foreground",
+            )}
+          >
+            <Ellipsis className="size-4" />
+            More
+          </button>
         </div>
       </nav>
+
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+        <DialogContent mobileSheet>
+          <DialogHeader>
+            <DialogTitle>More</DialogTitle>
+          </DialogHeader>
+          <nav aria-label="More" className="flex flex-col gap-1">
+            <NavLink
+              to="/app/backups"
+              onClick={() => setMoreOpen(false)}
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-12 items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+                  isActive
+                    ? "bg-accent font-medium text-accent-foreground"
+                    : "text-foreground hover:bg-accent/60",
+                )
+              }
+            >
+              <Download className="size-4" />
+              Backups
+            </NavLink>
+            <NavLink
+              to="/app/settings"
+              onClick={() => setMoreOpen(false)}
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-12 items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+                  isActive
+                    ? "bg-accent font-medium text-accent-foreground"
+                    : "text-foreground hover:bg-accent/60",
+                )
+              }
+            >
+              <Settings className="size-4" />
+              Settings
+            </NavLink>
+          </nav>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

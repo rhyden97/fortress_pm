@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   CREDENTIALS_TABLE,
+  CREDIT_CARDS_TABLE,
   listEncryptedRows,
   parseEncrypted,
   SECURITY_CODES_TABLE,
@@ -15,6 +16,7 @@ import {
 import { decryptJson, encryptJson } from "@/lib/crypto/aes";
 import type {
   CredentialPayload,
+  CreditCardPayload,
   SecurityCodePayload,
 } from "@/features/vault/vault.types";
 
@@ -55,6 +57,19 @@ export const backupPayloadSchema = z.object({
       updatedAt: z.string(),
     }),
   ),
+  creditCards: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        title: z.string(),
+        number: z.string(),
+        expiry: z.string(),
+        notes: z.string(),
+        createdAt: z.string(),
+        updatedAt: z.string(),
+      }),
+    )
+    .default([]),
 });
 
 export type BackupPayload = z.infer<typeof backupPayloadSchema>;
@@ -97,6 +112,18 @@ const securityCodePayload = (
   updatedAt,
 });
 
+const creditCardPayload = (
+  id: string,
+  payload: CreditCardPayload,
+  createdAt: string,
+  updatedAt: string,
+): BackupPayload["creditCards"][number] => ({
+  id,
+  ...payload,
+  createdAt,
+  updatedAt,
+});
+
 export const createBackup = async ({
   userId,
   vaultKey,
@@ -106,9 +133,10 @@ export const createBackup = async ({
   vaultKey: CryptoKey;
   passphrase: string;
 }): Promise<BackupFile> => {
-  const [credentialRows, securityRows] = await Promise.all([
+  const [credentialRows, securityRows, cardRows] = await Promise.all([
     listEncryptedRows(CREDENTIALS_TABLE, userId),
     listEncryptedRows(SECURITY_CODES_TABLE, userId),
+    listEncryptedRows(CREDIT_CARDS_TABLE, userId),
   ]);
 
   const credentials = await Promise.all(
@@ -133,6 +161,17 @@ export const createBackup = async ({
     }),
   );
 
+  const creditCards = await Promise.all(
+    cardRows.map(async (row) => {
+      const payload = await openPayload<CreditCardPayload>(
+        vaultKey,
+        parseEncrypted(row.payload_ct),
+        `credit-card:${row.id}`,
+      );
+      return creditCardPayload(row.id, payload, row.created_at, row.updated_at);
+    }),
+  );
+
   const salt = createKdfSalt();
   const backupKey = await deriveKek(
     passphrase,
@@ -141,7 +180,7 @@ export const createBackup = async ({
   );
   const encrypted = await encryptJson(
     backupKey,
-    { credentials, securityCodes },
+    { credentials, securityCodes, creditCards },
     "fortress:v3:backup",
   );
 

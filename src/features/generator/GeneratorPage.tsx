@@ -1,43 +1,38 @@
-import { useState } from "react";
-import { Copy, RefreshCw, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Copy, KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import {
-  DEFAULT_PASSWORD_OPTIONS,
-  generatePassword,
-  passwordStrength,
-  type PasswordOptions,
-} from "./password";
-
-const OPTION_LABELS: Array<{
-  key: keyof Omit<PasswordOptions, "length">;
-  label: string;
-}> = [
-  { key: "uppercase", label: "Uppercase" },
-  { key: "lowercase", label: "Lowercase" },
-  { key: "numbers", label: "Numbers" },
-  { key: "symbols", label: "Symbols" },
-];
+import { CredentialDialog } from "@/features/credentials/CredentialDialog";
+import { useCredentials } from "@/features/credentials/useCredentials";
+import { PasswordGeneratorOptions } from "./PasswordGeneratorOptions";
+import { generatePassword, passwordStrength } from "./password";
+import { loadPasswordOptions, usePasswordOptions } from "./usePasswordOptions";
 
 export function GeneratorPage() {
-  const [options, setOptions] = useState<PasswordOptions>(DEFAULT_PASSWORD_OPTIONS);
+  const [options, setOptions] = usePasswordOptions();
   const [password, setPassword] = useState(() =>
-    generatePassword(DEFAULT_PASSWORD_OPTIONS),
+    generatePassword(loadPasswordOptions()),
   );
+  const [saveOpen, setSaveOpen] = useState(false);
+  const { save } = useCredentials();
 
-  const regenerate = () => setPassword(generatePassword(options));
-
-  const toggle = (key: keyof Omit<PasswordOptions, "length">, value: boolean) => {
-    setOptions((current) => ({ ...current, [key]: value }));
-  };
+  useEffect(() => {
+    setPassword(generatePassword(options));
+  }, [options]);
 
   const strength = passwordStrength(password);
-  const strengthLabel = ["Very weak", "Weak", "Fair", "Good", "Strong", "Excellent"][strength];
+  const strengthLabel = [
+    "Very weak",
+    "Weak",
+    "Fair",
+    "Good",
+    "Strong",
+    "Excellent",
+  ][strength];
 
   const copy = async () => {
     try {
@@ -62,12 +57,15 @@ export function GeneratorPage() {
               readOnly
               value={password}
               aria-label="Generated password"
-              className="h-14 font-mono text-lg tracking-wide"
+              className="h-14 min-w-0 flex-1 font-mono text-base tracking-wide sm:text-lg"
             />
-            <Button variant="outline" size="icon" onClick={regenerate} aria-label="Regenerate">
-              <RefreshCw />
-            </Button>
-            <Button variant="outline" size="icon" onClick={() => void copy()} aria-label="Copy password">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => void copy()}
+              aria-label="Copy password"
+              title="Copy password"
+            >
               <Copy />
             </Button>
           </div>
@@ -95,6 +93,11 @@ export function GeneratorPage() {
               ))}
             </div>
           </div>
+
+          <Button className="w-full" onClick={() => setSaveOpen(true)}>
+            <KeyRound />
+            Save to vault
+          </Button>
         </CardContent>
       </Card>
 
@@ -102,45 +105,25 @@ export function GeneratorPage() {
         <CardHeader>
           <CardTitle className="text-base">Options</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <label className="block space-y-2">
-            <span className="flex items-center justify-between text-sm">
-              <span>Length</span>
-              <span className="font-mono text-muted-foreground">{options.length}</span>
-            </span>
-            <input
-              type="range"
-              min={12}
-              max={64}
-              value={options.length}
-              onChange={(event) =>
-                setOptions((current) => ({
-                  ...current,
-                  length: Number(event.target.value),
-                }))
-              }
-              className="w-full accent-[var(--primary)]"
-            />
-          </label>
-
-          <div className="divide-y divide-border">
-            {OPTION_LABELS.map(({ key, label }) => (
-              <div key={key} className="flex items-center justify-between py-3">
-                <span className="text-sm">{label}</span>
-                <Switch
-                  checked={options[key]}
-                  onCheckedChange={(value) => toggle(key, value)}
-                />
-              </div>
-            ))}
-          </div>
-
-          <Button className="w-full" onClick={regenerate}>
-            <Sparkles />
-            Generate with these options
-          </Button>
+        <CardContent>
+          <PasswordGeneratorOptions
+            idPrefix="generator"
+            options={options}
+            onChange={setOptions}
+          />
         </CardContent>
       </Card>
+
+      <CredentialDialog
+        open={saveOpen}
+        onOpenChange={setSaveOpen}
+        credential={null}
+        initialPassword={password}
+        onSave={async (payload) => {
+          await save(payload);
+          toast.success("Credential saved");
+        }}
+      />
     </div>
   );
 }

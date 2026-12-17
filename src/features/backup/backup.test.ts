@@ -20,7 +20,7 @@ const testKdf: KdfParams = {
 
 const makeBackup = async (
   passphrase: string,
-  payload: BackupPayload,
+  payload: unknown,
 ): Promise<BackupFile> => {
   const salt = createKdfSalt();
   const key = await deriveKek(passphrase, salt, testKdf);
@@ -48,6 +48,17 @@ const payload: BackupPayload = {
     },
   ],
   securityCodes: [],
+  creditCards: [
+    {
+      id: "7a3c4e6f-2b1d-4c8a-9e0f-1a2b3c4d5e6f",
+      title: "Visa personal",
+      number: "4242424242424242",
+      expiry: "12/30",
+      notes: "",
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+    },
+  ],
 };
 
 describe("portable backup format", () => {
@@ -57,6 +68,16 @@ describe("portable backup format", () => {
       payload,
     );
     expect(parseBackup(JSON.stringify(backup)).format).toBe(BACKUP_FORMAT);
+  });
+
+  it("defaults creditCards to empty for older backups", async () => {
+    const backup = await makeBackup("backup passphrase", {
+      credentials: payload.credentials,
+      securityCodes: [],
+    });
+    const decrypted = await decryptBackup(backup, "backup passphrase");
+    expect(decrypted.creditCards).toEqual([]);
+    expect(decrypted.credentials).toEqual(payload.credentials);
   });
 
   it("rejects a wrong passphrase", async () => {

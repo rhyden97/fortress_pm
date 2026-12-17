@@ -7,7 +7,13 @@ import type {
 
 export const VAULTS_TABLE = "vaults_v3";
 export const CREDENTIALS_TABLE = "credentials_v3";
+export const CREDIT_CARDS_TABLE = "credit_cards_v3";
 export const SECURITY_CODES_TABLE = "security_codes_v3";
+
+export type EncryptedTable =
+  | typeof CREDENTIALS_TABLE
+  | typeof CREDIT_CARDS_TABLE
+  | typeof SECURITY_CODES_TABLE;
 
 const ensure = <T>(data: T | null, error: { message: string } | null): T => {
   if (error) throw new Error(error.message);
@@ -64,7 +70,7 @@ export const updateVaultRecord = async (
 };
 
 export const listEncryptedRows = async (
-  table: typeof CREDENTIALS_TABLE | typeof SECURITY_CODES_TABLE,
+  table: EncryptedTable,
   userId: string,
 ): Promise<EncryptedRow[]> => {
   const { data, error } = await supabase
@@ -78,7 +84,7 @@ export const listEncryptedRows = async (
 };
 
 export const insertEncryptedRow = async (
-  table: typeof CREDENTIALS_TABLE | typeof SECURITY_CODES_TABLE,
+  table: EncryptedTable,
   userId: string,
   payload: EncryptedValue,
   id: string = crypto.randomUUID(),
@@ -97,7 +103,7 @@ export const insertEncryptedRow = async (
 };
 
 export const upsertEncryptedRow = async (
-  table: typeof CREDENTIALS_TABLE | typeof SECURITY_CODES_TABLE,
+  table: EncryptedTable,
   userId: string,
   payload: EncryptedValue,
   id: string,
@@ -120,7 +126,7 @@ export const upsertEncryptedRow = async (
 };
 
 export const updateEncryptedRow = async (
-  table: typeof CREDENTIALS_TABLE | typeof SECURITY_CODES_TABLE,
+  table: EncryptedTable,
   userId: string,
   id: string,
   payload: EncryptedValue,
@@ -140,7 +146,7 @@ export const updateEncryptedRow = async (
 };
 
 export const deleteEncryptedRow = async (
-  table: typeof CREDENTIALS_TABLE | typeof SECURITY_CODES_TABLE,
+  table: EncryptedTable,
   userId: string,
   id: string,
 ): Promise<void> => {
